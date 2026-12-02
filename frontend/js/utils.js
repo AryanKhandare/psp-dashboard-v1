@@ -1160,8 +1160,12 @@ async function initApp() {
       await loadState();
     }
     
-    // Fetch Google Sheet master data on startup asynchronously (non-blocking)
+    // Fetch Google Sheet master data on startup asynchronously (non-blocking) if sheet is linked
     setTimeout(() => {
+      if (typeof isInspectionSheetDelinked === "function" && isInspectionSheetDelinked()) {
+        console.log("[Inspection] Initial sheet fetch skipped — Google Sheet is delinked.");
+        return;
+      }
       loadInspectionKPs(false, false).catch(e => console.error("[Inspection] Initial load error:", e));
     }, 300);
     renderAll();

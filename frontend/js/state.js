@@ -248,6 +248,11 @@ async function loadState() {
     }
   }
 
+  if (typeof isInspectionSheetDelinked === "function" && isInspectionSheetDelinked()) {
+    console.log("[loadState] Google Sheet is delinked — skipping scriptUrl fetch.");
+    return;
+  }
+
   if (_stateFetchInProgress) {
     console.log("[State] Fetch already in progress — ignoring concurrent request.");
     return;

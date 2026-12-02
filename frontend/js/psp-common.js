@@ -47,6 +47,10 @@
     return isNaN(d.getTime()) ? null : d;
   }
   async function loadPlanned(force) {
+    if (typeof isInspectionSheetDelinked === "function" && isInspectionSheetDelinked()) {
+      planned.clear();
+      return;
+    }
     if (plannedBusy || (!force && plannedAt && Date.now() - plannedAt < 5 * 60 * 1000)) return;
     if (typeof fetchGVizData !== "function") return;
     plannedBusy = true;

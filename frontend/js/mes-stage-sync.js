@@ -474,6 +474,9 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     const lastResult = { at: null, ok: null, message: "nothing sent yet", pending: 0 };
 
     async function flush() {
+      if (typeof window.isInspectionSheetDelinked === "function" && window.isInspectionSheetDelinked()) {
+        return;
+      }
       if (!MES_STAGE_SYNC_URL || flushing) return;
       const queue = readQueue();
       lastResult.pending = queue.length;
@@ -515,6 +518,9 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       const result = await originalSend.apply(this, arguments);
       // A save that another add-on skipped (e.g. the job guard refusing to re-create a deleted job) changed nothing: do not log it
       if (result && result.skipped) return result;
+      if (typeof window.isInspectionSheetDelinked === "function" && window.isInspectionSheetDelinked()) {
+        return result;
+      }
       try {
         const isMock = typeof isMockMode === "function" && isMockMode();
         const ev = !isMock && buildEvent(payload || {});

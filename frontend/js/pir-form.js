@@ -234,7 +234,9 @@
   }
 
   async function sendToSheet(report) {
-    if (!PIR_SCRIPT_URL) return { ok: false, skipped: true };
+    if (!PIR_SCRIPT_URL || (typeof isInspectionSheetDelinked === "function" && isInspectionSheetDelinked())) {
+      return { ok: false, skipped: true };
+    }
     const body = JSON.stringify({ type: "PIR", token: PIR_TOKEN, report, photos: photos.map(p => ({ name: p.name, type: p.type, data: p.dataUrl.split(",")[1] })) });
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 90000);

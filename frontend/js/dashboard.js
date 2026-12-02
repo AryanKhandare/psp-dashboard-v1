@@ -183,6 +183,9 @@ function updateCardCountdownTimers() {
 }
 
 async function syncMaskingQueueFromBackend() {
+  if (typeof isInspectionSheetDelinked === "function" && isInspectionSheetDelinked()) {
+    return;
+  }
   try {
     const response = await fetch(scriptUrl + "?process=MASKING");
     if (!response.ok) throw new Error("HTTP error " + response.status);
@@ -1130,14 +1133,16 @@ async function createAuditLog(user, kpNumber, action) {
       details: `${userRole.toUpperCase()} action on component: ${action}`
     };
     
-    try {
-      fetch(scriptUrl, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain" },
-        body: JSON.stringify(payload)
-      });
-    } catch (err) {
-      console.error("Failed to post audit log:", err);
+    if (!(typeof isInspectionSheetDelinked === "function" && isInspectionSheetDelinked())) {
+      try {
+        fetch(scriptUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain" },
+          body: JSON.stringify(payload)
+        });
+      } catch (err) {
+        console.error("Failed to post audit log:", err);
+      }
     }
   }
 }

@@ -230,6 +230,7 @@
   }
   function readClQueue() { try { return JSON.parse(localStorage.getItem(CL_QUEUE) || "[]"); } catch (e) { return []; } }
   async function flushClearance() {
+    if (typeof isInspectionSheetDelinked === "function" && isInspectionSheetDelinked()) return;
     const q = readClQueue();
     if (!q.length || (typeof isMockMode === "function" && isMockMode())) return;
     try {
@@ -242,6 +243,7 @@
     } catch (e) { console.warn("[Dispatch] clearance → sheet, will retry:", e && e.message ? e.message : e); setTimeout(flushClearance, 60000); }
   }
   function sendClearance(items) {
+    if (typeof isInspectionSheetDelinked === "function" && isInspectionSheetDelinked()) return;
     const q = readClQueue().concat(items);
     try { localStorage.setItem(CL_QUEUE, JSON.stringify(q.slice(-500))); } catch (e) {}
     flushClearance();
@@ -250,6 +252,7 @@
   let backfilled = false;
   function backfillHolds() {
     if (backfilled) return;
+    if (typeof isInspectionSheetDelinked === "function" && isInspectionSheetDelinked()) return;
     const u = window.PSP.user() || {};
     if (!["super_admin", "production_admin"].includes(u.role)) return;
     const held = allJobs().filter(j => j.currentDepartment === "Dispatch" && onHold(j));
@@ -445,16 +448,18 @@
       clearance: onHold(job) ? "Dispatched without clearance" : "", submittedAt: new Date().toISOString(), submittedBy: u.name || u.email || "User" };
 
     dfBusy = true; $("dsp-form-submit").disabled = true; msg("Saving…", "#2563eb");
-    // 1) Q2P sheet (tab Dispatch_Reports)
-    try {
-      const res = await fetch(SHEET_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ type: "DISPATCH", token: SHEET_TOKEN, report }) });
-      const out = await res.json().catch(() => ({ ok: true }));
-      if (out && out.ok === false) throw new Error(out.error || "sheet refused");
-    } catch (err) {
-      dfBusy = false; $("dsp-form-submit").disabled = false;
-      msg("Could not reach the sheet: " + (err && err.message ? err.message : err) + ". Check the internet and press again.", "#ef4444");
-      return;
+    // 1) Q2P sheet (tab Dispatch_Reports) — skipped when Google Sheet is delinked
+    if (!(typeof isInspectionSheetDelinked === "function" && isInspectionSheetDelinked())) {
+      try {
+        const res = await fetch(SHEET_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ type: "DISPATCH", token: SHEET_TOKEN, report }) });
+        const out = await res.json().catch(() => ({ ok: true }));
+        if (out && out.ok === false) throw new Error(out.error || "sheet refused");
+      } catch (err) {
+        dfBusy = false; $("dsp-form-submit").disabled = false;
+        msg("Could not reach the sheet: " + (err && err.message ? err.message : err) + ". Check the internet and press again.", "#ef4444");
+        return;
+      }
     }
     dfBusy = false; $("dsp-form-submit").disabled = false;
     closeDispatchForm();

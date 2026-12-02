@@ -334,6 +334,13 @@ function startFirestoreListeners() {
       console.warn("Deleted jobs listener error:", err);
     });
     firestoreListeners.push(unsubDeleted);
+
+    if (typeof window.initSheetLinkFirestoreListener === "function") {
+      window.initSheetLinkFirestoreListener();
+    }
+    if (typeof window.runKpRangeStartupCleanup === "function") {
+      window.runKpRangeStartupCleanup();
+    }
     
   } catch (err) {
     console.error("Error initializing Firestore listeners:", err);

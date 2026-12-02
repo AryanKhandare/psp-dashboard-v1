@@ -130,6 +130,11 @@
   }
 
   async function loadSheetDates(force) {
+    if (typeof isInspectionSheetDelinked === "function" && isInspectionSheetDelinked()) {
+      sheetDates.clear();
+      sheetDatesError = "sheet delinked";
+      return;
+    }
     if (sheetDatesLoading) return;
     if (!force && sheetDatesAt && Date.now() - sheetDatesAt < SHEET_DATES_MAX_AGE) return;
     if (typeof fetchGVizData !== "function") { sheetDatesError = "sheet reader not available"; return; }
@@ -366,6 +371,10 @@
   async function syncAllJobsToSheet() {
     const u = user();
     if (!u || u.role !== "super_admin") { alert("Only Super Admin can sync all jobs."); return; }
+    if (typeof isInspectionSheetDelinked === "function" && isInspectionSheetDelinked()) {
+      alert("Google Sheet is currently DELINKED. Please re-link the Google Sheet before syncing jobs.");
+      return;
+    }
     if (syncing) return;
     if (!confirm("Copy ALL jobs from the MES into the Q2P backend sheets?\n\nPIR_Reports, FIR_Reports, Dispatch_Reports, MES_Stage_Summary, MES_Stage_Log.\nRows already in the sheets are skipped (no duplicates).\n\nThis takes 1–3 minutes. Keep this page open.")) return;
     const btn = $("btn-backlog-sync");

@@ -264,7 +264,9 @@
   }
 
   async function sendToSheet(report) {
-    if (!SCRIPT_URL) return { ok: false, skipped: true };
+    if (!SCRIPT_URL || (typeof isInspectionSheetDelinked === "function" && isInspectionSheetDelinked())) {
+      return { ok: false, skipped: true };
+    }
     const body = JSON.stringify({ type: "FIR", token: TOKEN, report, photos: photos.map(p => ({ name: p.name, type: p.type, data: p.dataUrl.split(",")[1] })) });
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 90000);

@@ -29,6 +29,9 @@ function hideInspectionLoading() {
 let _gvizCbCounter = 0;
 
 async function fetchGVizData(queryString) {
+  if (typeof isInspectionSheetDelinked === "function" && isInspectionSheetDelinked()) {
+    return Promise.reject(new Error("Google Sheet is delinked"));
+  }
   // Use JSONP (script injection) to bypass CORS — no fetch needed
   return new Promise((resolve, reject) => {
     // Use counter + timestamp for guaranteed unique callback names
@@ -136,9 +139,13 @@ function updateInspectionDropdowns() {
       partSelect.disabled = true;
       custSelect.disabled = true;
       qtySelect.disabled = true;
+      const submitBtn = document.querySelector('#inspection-job-form button[type="submit"]');
+      if (submitBtn) submitBtn.disabled = true;
       activeInspectionRecord = null;
       return;
     }
+    const submitBtn = document.querySelector('#inspection-job-form button[type="submit"]');
+    if (submitBtn) submitBtn.disabled = false;
     
     // Exclude delivered records from all operator dropdowns (case-insensitive)
     // Pre-inspection dropdown shows ONLY jobs still pending pre-inspection:
@@ -283,9 +290,12 @@ async function loadInspectionKPs(forceRefresh = false, isAutoRefresh = false) {
 
   // ─── Delink check: skip if Google Sheet is delinked from Inspection stage ───
   if (typeof isInspectionSheetDelinked === "function" && isInspectionSheetDelinked()) {
-    console.log("[Inspection] Google Sheet is currently DELINKED from Inspection stage — skipping fetch.");
+    console.log("[Inspection] Google Sheet is currently DELINKED — skipping fetch.");
+    inspectionMasterRecords = [];
+    lastInspectionFetchTime = 0;
     hideInspectionLoading();
     updateInspectionDropdowns();
+    if (typeof renderAdminInspectionTracking === "function") renderAdminInspectionTracking();
     return;
   }
 
@@ -598,6 +608,11 @@ function renderAdminInspectionTracking() {
   const tbody = document.getElementById("admin-inspection-list");
   if (!tbody) return;
   tbody.innerHTML = "";
+
+  if (typeof isInspectionSheetDelinked === "function" && isInspectionSheetDelinked()) {
+    tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted">Google Sheet is currently delinked. No sheet records loaded.</td></tr>`;
+    return;
+  }
   
   const filterOp = document.getElementById("admin-filter-operator")?.value || "";
   const filterStat = document.getElementById("admin-filter-status")?.value || "";

@@ -137,6 +137,10 @@ function isMockMode() {
 }
 
 async function syncMaskingJobToBackend(job, nextDept) {
+  if (typeof isInspectionSheetDelinked === "function" && isInspectionSheetDelinked()) {
+    console.log("[Sheet Sync] Skipping syncMaskingJobToBackend — Google Sheet is delinked.");
+    return;
+  }
   if (!job.rowIndex) {
     console.warn("No rowIndex found for job", job.kpNumber, "- cannot update Google Sheets.");
     return;
